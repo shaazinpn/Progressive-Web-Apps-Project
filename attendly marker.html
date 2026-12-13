@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Attendly — Attendance Register</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f1e9d2;
+    --paper-2:#e9dfc0;
+    --paper-3:#e3d7b3;
+    --ink:#241f16;
+    --ink-soft:#5a5240;
+    --rule:#a9b6cc;
+    --margin-red:#b23a2e;
+    --blue-ink:#35476b;
+    --stamp-green:#2e6b4f;
+    --stamp-gold:#a5751f;
+    --stamp-red:#b23a2e;
+    --shadow:rgba(36,31,22,0.25);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:#3a3427;
+    font-family:'Libre Baskerville', Georgia, serif;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding:28px 14px 60px;
+  }
+
+  .type{font-family:'Special Elite', 'IBM Plex Mono', monospace;}
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  .sheet{
+    position:relative;
+    width:100%;
+    max-width:940px;
+    background:
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0px, transparent 33px,
+        rgba(53,71,107,0.16) 34px, transparent 35px
+      ),
+      var(--paper);
+    border-radius:3px;
+    box-shadow:0 30px 60px var(--shadow), 0 2px 0 rgba(255,255,255,0.4) inset;
+    padding:36px 34px 40px 78px;
+    min-height:400px;
+  }
+  .margin-line{ position:absolute; left:52px; top:0; bottom:0; width:2px; background:var(--margin-red); opacity:0.6; }
+  .punch-holes{ position:absolute; left:20px; top:40px; bottom:40px; width:14px; display:flex; flex-direction:column; justify-content:space-between; }
+  .punch-holes span{ width:14px; height:14px; border-radius:50%; background:#3a3427; box-shadow:inset 0 2px 4px rgba(0,0,0,0.5); }
+
+  /* ===== Login screen ===== */
+  #loginScreen .sheet{ max-width:460px; }
+  .cover-title{ text-align:center; letter-spacing:3px; font-size:24px; color:var(--ink); margin:6px 0 2px; }
+  .cover-sub{ text-align:center; color:var(--ink-soft); font-size:12.5px; letter-spacing:1px; margin-bottom:6px; }
+  .cover-line{ width:70px; height:3px; background:var(--margin-red); margin:14px auto 20px; opacity:0.7; }
+  .stamp-emblem{
+    width:88px;height:88px;margin:2px auto 4px; border:double 6px var(--blue-ink); border-radius:50%;
+    display:flex; align-items:center; justify-content:center; transform:rotate(-6deg); color:var(--blue-ink); text-align:center; line-height:1.1;
+  }
+  .stamp-emblem .e-top{font-size:9px; letter-spacing:2px;}
+  .stamp-emblem .e-mid{font-size:18px; font-weight:700;}
+
+  .field{margin:14px 0;}
+  .field label{ display:block; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-soft); margin-bottom:6px; }
+  .field input{
+    width:100%; padding:10px 12px; font-size:15px; font-family:'IBM Plex Mono',monospace;
+    background:rgba(255,255,255,0.35); border:none; border-bottom:2px solid var(--blue-ink); outline:none; color:var(--ink);
+  }
+  .field input:focus{background:rgba(255,255,255,0.6);}
+
+  .btn{ cursor:pointer; border:none; font-family:'Special Elite', monospace; letter-spacing:1.5px; text-transform:uppercase; border-radius:2px; transition:transform .12s ease, box-shadow .12s ease; }
+  .btn:active{transform:translateY(1px);}
+  .btn-stamp{ width:100%; margin-top:18px; padding:13px; background:var(--margin-red); color:#f6ecd8; font-size:14px; box-shadow:0 4px 0 #7c261d; }
+  .btn-stamp:hover{box-shadow:0 5px 0 #7c261d; transform:translateY(-1px);}
+  .btn-stamp.teacher-btn{ background:var(--blue-ink); box-shadow:0 4px 0 #202d47; }
+
+  .msg{ display:none; text-align:center; font-family:'IBM Plex Mono',monospace; font-size:12.5px; margin-top:12px; }
+  .msg.error{color:var(--stamp-red);}
+  .msg.success{color:var(--stamp-green);}
+  .shake{animation:shake .4s;}
+  @keyframes shake{ 10%,90%{transform:translateX(-2px);} 20%,80%{transform:translateX(4px);} 30%,50%,70%{transform:translateX(-6px);} 40%,60%{transform:translateX(6px);} }
+
+  .login-hint{ text-align:center; margin-top:16px; font-size:11px; color:var(--ink-soft); font-family:'IBM Plex Mono',monospace; letter-spacing:0.5px; opacity:0.75; }
+
+  .tab-toggle{display:flex; gap:0; border:1px solid var(--blue-ink); border-radius:2px; overflow:hidden; margin-bottom:18px;}
+  .tab-opt{
+    flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:10px 6px; cursor:pointer;
+    font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); background:rgba(255,255,255,0.25); text-align:center; letter-spacing:0.5px;
+  }
+  .tab-opt + .tab-opt{border-left:1px solid var(--blue-ink);}
+  .tab-opt input{display:none;}
+  .tab-opt.active{background:var(--blue-ink); color:var(--paper);}
+
+  .login-panel{display:none;}
+  .login-panel.active{display:block;}
+
+  .link-row{ text-align:center; margin-top:14px; font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  .link-btn{ background:none; border:none; color:var(--blue-ink); text-decoration:underline; cursor:pointer; font-family:'IBM Plex Mono',monospace; font-size:12px; padding:0; }
+
+  /* ===== App shell ===== */
+  #appScreen{display:none; width:100%; max-width:940px;}
+  .app-header{ display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; padding-bottom:16px; border-bottom:2px solid var(--blue-ink); margin-bottom:20px; }
+  .app-title{font-size:22px; letter-spacing:2px; color:var(--ink); margin:0;}
+  .app-sub{font-size:12.5px; color:var(--ink-soft); margin-top:4px;}
+  .role-badge{ display:inline-block; font-family:'IBM Plex Mono',monospace; font-size:10.5px; letter-spacing:1px; padding:3px 9px; border-radius:2px; margin-top:6px; border:1px solid var(--blue-ink); color:var(--blue-ink); }
+  .role-badge.teacher{border-color:var(--stamp-green); color:var(--stamp-green);}
+  .app-actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap;}
+  .pill{ font-family:'IBM Plex Mono',monospace; font-size:11px; padding:7px 12px; border:1px solid var(--blue-ink); color:var(--blue-ink); background:transparent; letter-spacing:0.5px; cursor:pointer; }
+  .pill:hover{background:rgba(53,71,107,0.08);}
+  .pill.danger{border-color:var(--margin-red); color:var(--margin-red);}
+  .pill.danger:hover{background:rgba(178,58,46,0.08);}
+  .pill.active{background:var(--blue-ink); color:var(--paper);}
+
+  .threshold-box{ display:flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink-soft); }
+  .threshold-box input{ width:52px; padding:5px 6px; font-family:'IBM Plex Mono',monospace; font-size:12px; border:1px solid var(--blue-ink); background:rgba(255,255,255,0.4); color:var(--ink); }
+
+  .section-title{ font-size:16px; letter-spacing:1px; color:var(--ink); margin:26px 0 12px; padding-bottom:6px; border-bottom:1.5px dashed var(--rule); }
+  .section-title:first-of-type{margin-top:6px;}
+
+  /* overall summary */
+  .overall{ display:flex; align-items:center; gap:24px; flex-wrap:wrap; padding:14px 0 22px; }
+  .overall-stamp{ width:110px;height:110px; border-radius:50%; border:double 7px; display:flex; flex-direction:column; align-items:center; justify-content:center; transform:rotate(-5deg); flex-shrink:0; text-align:center; }
+  .overall-stamp .n{font-size:26px; font-weight:700; font-family:'IBM Plex Mono',monospace;}
+  .overall-stamp .l{font-size:9px; letter-spacing:2px; margin-top:2px;}
+  .overall-info{flex:1; min-width:220px;}
+  .overall-info h3{margin:0 0 8px; font-size:15px; letter-spacing:1px; color:var(--ink);}
+  .overall-info p{margin:3px 0; font-size:13.5px; color:var(--ink-soft); line-height:1.5;}
+  .overall-info b{color:var(--ink); font-family:'IBM Plex Mono',monospace;}
+
+  .status-safe{color:var(--stamp-green); border-color:var(--stamp-green);}
+  .status-warn{color:var(--stamp-gold); border-color:var(--stamp-gold);}
+  .status-danger{color:var(--stamp-red); border-color:var(--stamp-red);}
+
+  /* subject rows */
+  .subject-row{ background:rgba(255,255,255,0.28); border:1px solid rgba(53,71,107,0.25); border-left:5px solid var(--blue-ink); border-radius:2px; padding:16px 18px; margin-bottom:14px; }
+  .subject-row.status-danger{border-left-color:var(--stamp-red);}
+  .subject-row.status-warn{border-left-color:var(--stamp-gold);}
+  .subject-row.status-safe{border-left-color:var(--stamp-green);}
+  .subject-top{ display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; }
+  .subject-name{display:flex; align-items:baseline; gap:10px;}
+  .subject-name .code{ font-family:'IBM Plex Mono',monospace; font-size:13px; font-weight:600; background:var(--blue-ink); color:var(--paper); padding:2px 8px; border-radius:2px; letter-spacing:1px; }
+  .subject-name .full{font-size:16.5px; color:var(--ink);}
+  .subject-stamp{ width:58px; height:58px; border-radius:50%; border:double 5px; display:flex; align-items:center; justify-content:center; flex-direction:column; transform:rotate(-6deg); flex-shrink:0; }
+  .subject-stamp .n{font-family:'IBM Plex Mono',monospace; font-size:14px; font-weight:700;}
+  .subject-stamp .l{font-size:6.5px; letter-spacing:1px;}
+  .subject-mid{ display:flex; gap:22px; flex-wrap:wrap; margin-top:12px; font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft); }
+  .subject-mid b{color:var(--ink);}
+  .subject-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .mini-btn{ font-family:'IBM Plex Mono',monospace; font-size:11.5px; padding:7px 11px; border:1px solid var(--ink-soft); background:transparent; color:var(--ink); cursor:pointer; border-radius:2px; }
+  .mini-btn:hover{background:rgba(0,0,0,0.05);}
+  .mini-btn.present{border-color:var(--stamp-green); color:var(--stamp-green);}
+  .mini-btn.present:hover{background:rgba(46,107,79,0.1);}
+  .mini-btn.absent{border-color:var(--stamp-red); color:var(--stamp-red);}
+  .mini-btn.absent:hover{background:rgba(178,58,46,0.1);}
+  .mini-btn.noclass{border-color:var(--ink-soft); color:var(--ink-soft);}
+  .mini-btn.small{font-size:10.5px; padding:5px 8px;}
+  .mini-btn:disabled{opacity:0.35; cursor:not-allowed;}
+
+  .leave-note{ margin-top:10px; font-size:13px; color:var(--ink); background:rgba(53,71,107,0.07); padding:9px 12px; border-radius:2px; line-height:1.45; }
+  .leave-note b{font-family:'IBM Plex Mono',monospace;}
+
+  .history{ display:none; margin-top:14px; border-top:1px dashed var(--rule); padding-top:12px; }
+  .history.open{display:block;}
+  .history table{width:100%; border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:12px;}
+  .history th{ text-align:left; color:var(--ink-soft); font-weight:600; padding:4px 6px; border-bottom:1px solid var(--rule); letter-spacing:0.5px; }
+  .history td{padding:5px 6px; border-bottom:1px solid rgba(169,182,204,0.3);}
+  .history .del{cursor:pointer; color:var(--margin-red); font-size:11px;}
+  .history .empty-row td{color:var(--ink-soft); font-style:italic; padding:10px 6px;}
+
+  .baseline-form, .manual-form{ display:none; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  .baseline-form.open, .manual-form.open{display:flex;}
+  .baseline-form input, .manual-form input, .manual-form select{ padding:6px 8px; border:1px solid var(--blue-ink); background:rgba(255,255,255,0.5); font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--ink); }
+  .baseline-form input{width:60px;}
+  .manual-form input[type=date]{width:135px;}
+
+  body.role-student .teacher-only{display:none !important;}
+  body.role-student #thresholdInput{ pointer-events:none; opacity:0.6; background:rgba(0,0,0,0.05); }
+
+  /* teacher: student select + roster */
+  .teacher-toolbar{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+  .teacher-toolbar select{
+    padding:8px 10px; font-family:'IBM Plex Mono',monospace; font-size:12.5px; border:1px solid var(--blue-ink);
+    background:rgba(255,255,255,0.4); color:var(--ink);
+  }
+  .no-students{ font-family:'IBM Plex Mono',monospace; font-size:12.5px; color:var(--ink-soft); padding:14px; border:1px dashed var(--rule); border-radius:2px; }
+
+  .roster-wrap{overflow-x:auto;}
+  .roster-table{width:100%; border-collapse:collapse; font-family:'IBM Plex Mono',monospace; font-size:12.5px; min-width:560px;}
+  .roster-table th{ text-align:left; color:var(--ink-soft); font-weight:600; padding:8px 8px; border-bottom:2px solid var(--blue-ink); letter-spacing:0.5px; font-size:11px; text-transform:uppercase; }
+  .roster-table td{padding:8px; border-bottom:1px solid rgba(169,182,204,0.3); vertical-align:middle;}
+  .roster-table tr:hover td{background:rgba(53,71,107,0.05);}
+  .roster-status{ font-size:11px; padding:2px 8px; border-radius:10px; border:1px solid var(--ink-soft); color:var(--ink-soft); white-space:nowrap; }
+  .roster-status.present{border-color:var(--stamp-green); color:var(--stamp-green);}
+  .roster-status.absent{border-color:var(--stamp-red); color:var(--stamp-red);}
+  .roster-status.noclass{border-color:var(--ink-soft); color:var(--ink-soft);}
+  .roster-status.unmarked{border-style:dashed;}
+  .roster-actions{display:flex; gap:5px; flex-wrap:nowrap;}
+  .bulk-bar{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0 14px; padding:10px 12px; background:rgba(53,71,107,0.06); border-radius:2px; font-family:'IBM Plex Mono',monospace; font-size:12px; }
+  .bulk-bar label{display:flex; align-items:center; gap:6px; cursor:pointer;}
+
+  .footer-note{ text-align:center; color:#c9c2ab; font-size:11.5px; font-family:'IBM Plex Mono',monospace; margin-top:26px; letter-spacing:0.5px; }
+
+  @media (max-width:560px){
+    .sheet{padding:28px 18px 34px 56px;}
+    .margin-line{left:34px;}
+    .punch-holes{left:12px;}
+    .overall-stamp{width:92px;height:92px;}
+  }
+
+  @media print{
+    body{background:#fff;}
+    .app-actions, .subject-actions, .baseline-form, .manual-form, .teacher-toolbar, .bulk-bar, .roster-actions, #thresholdInput{display:none !important;}
+    .sheet{box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN SCREEN ===================== -->
+<div id="loginScreen">
+  <div class="sheet">
+    <div class="margin-line"></div>
+    <div class="punch-holes"><span></span><span></span><span></span></div>
+    <div class="stamp-emblem">
+      <div><div class="e-top">EST.</div><div class="e-mid">A</div><div class="e-top">REGISTER</div></div>
+    </div>
+    <h1 class="cover-title type">ATTENDANCE&nbsp;REGISTER</h1>
+    <div class="cover-sub type">YENEPOYA INSTITUTE OF ARTS, SCIENCE, COMMERCE &amp; MANAGEMENT</div>
+    <div class="cover-line"></div>
+
+    <div class="tab-toggle" id="loginTabs">
+      <div class="tab-opt active" data-tab="student">Student</div>
+      <div class="tab-opt" data-tab="teacher">Teacher</div>
+    </div>
+
+    <!-- STUDENT LOGIN -->
+    <div class="login-panel active" id="studentLoginPanel">
+      <form id="studentLoginForm" autocomplete="off">
+        <div class="field">
+          <label for="stuRoll">Roll Number</label>
+          <input type="text" id="stuRoll" placeholder="e.g. 24BCA1106" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="stuPass">Password</label>
+          <input type="password" id="stuPass" placeholder="Your password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-stamp">Sign In</button>
+        <div class="msg error" id="studentLoginError">✗ Roll number or password incorrect.</div>
+      </form>
+      <div class="link-row">New here? <button type="button" class="link-btn" id="showRegisterBtn">Register as a student</button></div>
+    </div>
+
+    <!-- STUDENT REGISTRATION -->
+    <div class="login-panel" id="registerPanel">
+      <form id="registerForm" autocomplete="off">
+        <div class="field">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" placeholder="Your full name">
+        </div>
+        <div class="field">
+          <label for="regRoll">Roll Number</label>
+          <input type="text" id="regRoll" placeholder="e.g. 24BCA1107">
+        </div>
+        <div class="field">
+          <label for="regPass">Choose Password</label>
+          <input type="password" id="regPass" placeholder="At least 4 characters">
+        </div>
+        <div class="field">
+          <label for="regPass2">Confirm Password</label>
+          <input type="password" id="regPass2" placeholder="Re-enter password">
+        </div>
+        <button type="submit" class="btn btn-stamp">Register</button>
+        <div class="msg error" id="registerError"></div>
+        <div class="msg success" id="registerSuccess"></div>
+      </form>
+      <div class="link-row"><button type="button" class="link-btn" id="backToLoginBtn">← Back to login</button></div>
+    </div>
+
+    <!-- TEACHER LOGIN -->
+    <div class="login-panel" id="teacherLoginPanel">
+      <form id="teacherLoginForm" autocomplete="off">
+        <div class="field">
+          <label for="teachId">Teacher ID</label>
+          <input type="text" id="teachId" placeholder="Enter your ID" autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="teachPass">Password</label>
+          <input type="password" id="teachPass" placeholder="Enter your password" autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-stamp teacher-btn">Sign In as Teacher</button>
+        <div class="msg error" id="teacherLoginError">✗ Invalid ID or password.</div>
+      </form>
+    </div>
+
+    <div class="login-hint">B.C.A. · Mini Project · Attendance Register System</div>
+  </div>
+</div>
+
+<!-- ===================== APP SCREEN ===================== -->
+<div id="appScreen">
+  <div class="sheet">
+    <div class="margin-line"></div>
+    <div class="punch-holes"><span></span><span></span><span></span></div>
+
+    <div class="app-header">
+      <div>
+        <h1 class="app-title type">ATTENDLY</h1>
+        <div class="app-sub" id="headerSub">&nbsp;</div>
+        <div class="role-badge" id="roleBadge">STUDENT VIEW</div>
+      </div>
+      <div class="app-actions">
+        <div class="threshold-box">
+          Required %:
+          <input type="number" id="thresholdInput" min="1" max="100" value="75">
+        </div>
+        <button class="pill" id="printBtn" type="button">Print</button>
+        <button class="pill danger" id="logoutBtn" type="button">Log Out</button>
+      </div>
+    </div>
+
+    <!-- ============ STUDENT VIEW ============ -->
+    <div id="studentView" style="display:none;">
+      <div class="overall">
+        <div class="overall-stamp" id="overallStamp"><div class="n" id="overallPct">0%</div><div class="l type">OVERALL</div></div>
+        <div class="overall-info">
+          <h3 class="type">Semester Summary</h3>
+          <p><b id="overallHeld">0</b> classes held &nbsp;·&nbsp; <b id="overallAttended">0</b> attended across <b id="overallSubjects">5</b> subjects</p>
+          <p id="overallLeaveNote">—</p>
+        </div>
+      </div>
+      <div id="studentSubjectsContainer"></div>
+    </div>
+
+    <!-- ============ TEACHER VIEW ============ -->
+    <div id="teacherView" style="display:none;">
+
+      <h2 class="section-title type">Live Attendance — Today's Roll Call</h2>
+      <div class="teacher-toolbar">
+        <select id="liveSubjectSelect"></select>
+        <input type="date" id="liveDateInput" class="mono">
+      </div>
+      <div id="liveAttendanceArea"></div>
+
+      <h2 class="section-title type">Manage Individual Student</h2>
+      <div class="teacher-toolbar">
+        <select id="manageStudentSelect"></select>
+        <button class="mini-btn absent" id="removeStudentBtn" type="button">Remove Student</button>
+      </div>
+      <div id="manageStudentArea"></div>
+
+    </div>
+
+    <div class="footer-note">Data is stored only on this device (browser local storage) — nothing is uploaded anywhere.</div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var TEACHER_ID = "shaazin";
+  var TEACHER_PASS = "12345678";
+  var SESSION_KEY = "attendly_session_v2";
+  var DATA_KEY = "attendly_data_v2";
+
+  var DEFAULT_SUBJECTS = [
+    {id:"pwa", code:"PWA", name:"Progressive Web Apps"},
+    {id:"se",  code:"SE",  name:"Software Engineering"},
+    {id:"sec", code:"SEC", name:"Skill Enhancement Course"},
+    {id:"dl",  code:"DL",  name:"Deep Learning"},
+    {id:"rp",  code:"RP",  name:"R Programming"}
+  ];
+
+  function subjectMeta(id){
+    return DEFAULT_SUBJECTS.find(function(s){ return s.id === id; });
+  }
+
+  function todayStr(){ return new Date().toISOString().slice(0,10); }
+  function fmtDate(iso){
+    var d = new Date(iso + "T00:00:00");
+    return d.toLocaleDateString("en-IN", {day:"2-digit", month:"short", year:"numeric"});
+  }
+  function uid(prefix){ return prefix + Date.now() + Math.floor(Math.random()*10000); }
+
+  function blankSubjects(){
+    var obj = {};
+    DEFAULT_SUBJECTS.forEach(function(s){ obj[s.id] = {baseHeld:0, baseAttended:0, log:[]}; });
+    return obj;
+  }
+
+  function ensureSubjectsShape(student){
+    if(!student.subjects) student.subjects = {};
+    DEFAULT_SUBJECTS.forEach(function(s){
+      if(!student.subjects[s.id]) student.subjects[s.id] = {baseHeld:0, baseAttended:0, log:[]};
+    });
+  }
+
+  /* ---------- data layer ---------- */
+  function migrateOldSingleUser(oldRaw){
+    try{
+      var old = JSON.parse(oldRaw);
+      if(old && old.subjects && Array.isArray(old.subjects) && old.subjects.length && old.subjects[0].baseHeld !== undefined){
+        var subjMap = {};
+        old.subjects.forEach(function(s){
+          subjMap[s.id] = {baseHeld:s.baseHeld||0, baseAttended:s.baseAttended||0, log:s.log||[]};
+        });
+        return {
+          threshold: old.threshold || 75,
+          students: [{
+            id: uid("stu_"),
+            rollNo: "24bca1106",
+            displayRoll: "24BCA1106",
+            name: "Shaazin",
+            password: "12345678",
+            subjects: subjMap
+          }]
+        };
+      }
+    }catch(e){}
+    return null;
+  }
+
+  function loadData(){
+    var raw = localStorage.getItem(DATA_KEY);
+    if(raw){
+      try{
+        var parsed = JSON.parse(raw);
+        if(parsed && parsed.students){
+          parsed.students.forEach(ensureSubjectsShape);
+          saveData(parsed);
+          return parsed;
+        }
+      }catch(e){}
+    }
+    // try migrating from the old single-user version of this app
+    var oldRaw = localStorage.getItem("attendly_data_v1");
+    var migrated = oldRaw ? migrateOldSingleUser(oldRaw) : null;
+    if(migrated){ saveData(migrated); return migrated; }
+
+    // fresh install — seed with the original demo student for continuity
+    var fresh = {
+      threshold: 75,
+      students: [{
+        id: uid("stu_"),
+        rollNo: "24bca1106",
+        displayRoll: "24BCA1106",
+        name: "Shaazin",
+        password: "12345678",
+        subjects: blankSubjects()
+      }]
+    };
+    saveData(fresh);
+    return fresh;
+  }
+
+  function saveData(data){ localStorage.setItem(DATA_KEY, JSON.stringify(data)); }
+
+  var state = loadData();
+  var currentRole = "student";
+  var currentStudentId = null;   // logged-in student's own id (student mode)
+  var manageStudentId = null;    // student selected by teacher to manage
+
+  function findStudentById(id){ return state.students.find(function(s){ return s.id === id; }); }
+  function findStudentByRoll(roll){
+    var r = (roll||"").trim().toLowerCase();
+    return state.students.find(function(s){ return s.rollNo === r; });
+  }
+
+  /* ---------- calculations ---------- */
+  function subjectStats(subjData){
+    var logHeld = subjData.log.filter(function(e){ return e.status !== "noclass"; }).length;
+    var logAttended = subjData.log.filter(function(e){ return e.status === "present"; }).length;
+    var held = subjData.baseHeld + logHeld;
+    var attended = subjData.baseAttended + logAttended;
+    var pct = held > 0 ? (attended / held * 100) : 0;
+    return {held: held, attended: attended, pct: pct};
+  }
+
+  function leaveInfo(stats, threshold){
+    var held = stats.held, attended = stats.attended, pct = stats.pct;
+    if(held === 0) return {text:"No classes recorded yet."};
+    if(pct >= threshold){
+      var maxLeaves = Math.floor((attended * 100 / threshold) - held);
+      if(maxLeaves < 0) maxLeaves = 0;
+      return {text: "At " + pct.toFixed(1) + "%, above the " + threshold + "% requirement. Can miss up to <b>" + maxLeaves + "</b> more class" + (maxLeaves===1?"":"es") + "."};
+    } else {
+      var denom = (100 - threshold);
+      var needed = denom > 0 ? Math.ceil(((threshold * held) - (100 * attended)) / denom) : Infinity;
+      if(needed < 0) needed = 0;
+      return {text: "At " + pct.toFixed(1) + "%, below the " + threshold + "% requirement. Must attend the next <b>" + needed + "</b> class" + (needed===1?"":"es") + " to recover."};
+    }
+  }
+
+  function statusClass(pct, threshold){
+    if(pct >= threshold) return "status-safe";
+    if(pct >= threshold - 10) return "status-warn";
+    return "status-danger";
+  }
+
+  function computeOverall(student){
+    var totalHeld = 0, totalAttended = 0;
+    DEFAULT_SUBJECTS.forEach(function(s){
+      var stats = subjectStats(student.subjects[s.id]);
+      totalHeld += stats.held; totalAttended += stats.attended;
+    });
+    var pct = totalHeld > 0 ? (totalAttended / totalHeld * 100) : 0;
+    return {held: totalHeld, attended: totalAttended, pct: pct};
+  }
+
+  function addOrReplaceEntry(subjData, date, status){
+    var existing = subjData.log.find(function(e){ return e.date === date; });
+    if(existing){ existing.status = status; }
+    else { subjData.log.push({_id: uid("e"), date: date, status: status}); }
+  }
+
+  /* ---------- rendering: shared subject-row builder ---------- */
+  function buildOverallHtml(student, prefixIds){
+    var overall = computeOverall(student);
+    var oClass = statusClass(overall.pct, state.threshold);
+    var info = leaveInfo({held:overall.held, attended:overall.attended, pct:overall.pct}, state.threshold);
+    document.getElementById(prefixIds.stamp).className = "overall-stamp " + oClass;
+    document.getElementById(prefixIds.pct).textContent = overall.held ? overall.pct.toFixed(1) + "%" : "—";
+    document.getElementById(prefixIds.held).textContent = overall.held;
+    document.getElementById(prefixIds.attended).textContent = overall.attended;
+    document.getElementById(prefixIds.note).innerHTML = info.text;
+  }
+
+  function buildSubjectRowHtml(student, subjId, readOnly){
+    var meta = subjectMeta(subjId);
+    var subjData = student.subjects[subjId];
+    var stats = subjectStats(subjData);
+    var sClass = statusClass(stats.pct, state.threshold);
+    var info = leaveInfo(stats, state.threshold);
+
+    var historyRowsHtml = "";
+    if(subjData.log.length === 0){
+      historyRowsHtml = '<tr class="empty-row"><td colspan="3">No dated entries yet.</td></tr>';
+    } else {
+      subjData.log.slice().sort(function(a,b){ return b.date.localeCompare(a.date); }).forEach(function(entry){
+        var label = entry.status === "present" ? "Present" : (entry.status === "absent" ? "Absent" : "No Class");
+        historyRowsHtml += '<tr><td>' + fmtDate(entry.date) + '</td><td>' + label + '</td>' +
+          '<td><span class="del teacher-only" data-del="' + entry._id + '">remove</span></td></tr>';
+      });
+    }
+
+    return '' +
+      '<div class="subject-row ' + sClass + '" data-student="' + student.id + '" data-subject="' + subjId + '">' +
+        '<div class="subject-top">' +
+          '<div class="subject-name"><span class="code">' + meta.code + '</span><span class="full">' + meta.name + '</span></div>' +
+          '<div class="subject-stamp ' + sClass + '"><div class="n">' + (stats.held ? stats.pct.toFixed(0) + "%" : "—") + '</div><div class="l type">ATTND</div></div>' +
+        '</div>' +
+        '<div class="subject-mid">' +
+          '<span>Held: <b>' + stats.held + '</b></span>' +
+          '<span>Attended: <b>' + stats.attended + '</b></span>' +
+          '<span>Missed: <b>' + (stats.held - stats.attended) + '</b></span>' +
+        '</div>' +
+        '<div class="leave-note">' + info.text + '</div>' +
+        '<div class="subject-actions">' +
+          '<button class="mini-btn present teacher-only" data-mark="present">✓ Mark Today Present</button>' +
+          '<button class="mini-btn absent teacher-only" data-mark="absent">✗ Mark Today Absent</button>' +
+          '<button class="mini-btn noclass teacher-only" data-mark="noclass">— No Class Today</button>' +
+          '<button class="mini-btn" data-toggle="history">History</button>' +
+          '<button class="mini-btn teacher-only" data-toggle="manual">Add Dated Entry</button>' +
+          '<button class="mini-btn teacher-only" data-toggle="baseline">Adjust Prior Count</button>' +
+        '</div>' +
+        '<div class="manual-form teacher-only" data-form="manual">' +
+          '<input type="date" data-input="manualDate" value="' + todayStr() + '">' +
+          '<select data-input="manualStatus"><option value="present">Present</option><option value="absent">Absent</option><option value="noclass">No Class</option></select>' +
+          '<button class="mini-btn" data-action="saveManual">Add</button>' +
+        '</div>' +
+        '<div class="baseline-form teacher-only" data-form="baseline">' +
+          '<span>Prior Held:</span><input type="number" min="0" data-input="baseHeld" value="' + subjData.baseHeld + '">' +
+          '<span>Prior Attended:</span><input type="number" min="0" data-input="baseAttended" value="' + subjData.baseAttended + '">' +
+          '<button class="mini-btn" data-action="saveBaseline">Save</button>' +
+        '</div>' +
+        '<div class="history" data-panel="history"><table><thead><tr><th>Date</th><th>Status</th><th></th></tr></thead><tbody>' + historyRowsHtml + '</tbody></table></div>' +
+      '</div>';
+  }
+
+  function wireSubjectContainer(containerEl){
+    containerEl.addEventListener("click", function(e){
+      var row = e.target.closest(".subject-row");
+      if(!row) return;
+      var student = findStudentById(row.getAttribute("data-student"));
+      var subjId = row.getAttribute("data-subject");
+      if(!student) return;
+      var subjData = student.subjects[subjId];
+
+      var isMutation = e.target.matches("[data-mark], [data-action], [data-del]");
+      if(isMutation && currentRole !== "teacher") return;
+
+      if(e.target.matches("[data-mark]")){
+        addOrReplaceEntry(subjData, todayStr(), e.target.getAttribute("data-mark"));
+        saveData(state); renderCurrentView(); return;
+      }
+      if(e.target.matches("[data-toggle]")){
+        var kind = e.target.getAttribute("data-toggle");
+        var sel = kind === "history" ? '[data-panel="history"]' : '[data-form="' + kind + '"]';
+        var panel = row.querySelector(sel);
+        if(panel) panel.classList.toggle("open");
+        return;
+      }
+      if(e.target.matches('[data-action="saveManual"]')){
+        var d = row.querySelector('[data-input="manualDate"]').value || todayStr();
+        var st = row.querySelector('[data-input="manualStatus"]').value;
+        addOrReplaceEntry(subjData, d, st);
+        saveData(state); renderCurrentView(); return;
+      }
+      if(e.target.matches('[data-action="saveBaseline"]')){
+        var bh = parseInt(row.querySelector('[data-input="baseHeld"]').value, 10) || 0;
+        var ba = parseInt(row.querySelector('[data-input="baseAttended"]').value, 10) || 0;
+        if(ba > bh) ba = bh;
+        subjData.baseHeld = Math.max(0, bh);
+        subjData.baseAttended = Math.max(0, ba);
+        saveData(state); renderCurrentView(); return;
+      }
+      if(e.target.matches("[data-del]")){
+        subjData.log = subjData.log.filter(function(en){ return en._id !== e.target.getAttribute("data-del"); });
+        saveData(state); renderCurrentView(); return;
+      }
+    });
+  }
+
+  wireSubjectContainer(document.getElementById("studentSubjectsContainer"));
+  wireSubjectContainer(document.getElementById("manageStudentArea"));
+
+  /* ---------- student view ---------- */
+  function renderStudentView(){
+    var student = findStudentById(currentStudentId);
+    if(!student) return;
+    buildOverallHtml(student, {stamp:"overallStamp", pct:"overallPct", held:"overallHeld", attended:"overallAttended", note:"overallLeaveNote"});
+    var container = document.getElementById("studentSubjectsContainer");
+    container.innerHTML = DEFAULT_SUBJECTS.map(function(s){ return buildSubjectRowHtml(student, s.id, true); }).join("");
+  }
+
+  /* ---------- teacher view: manage individual student ---------- */
+  function refreshManageStudentSelect(){
+    var sel = document.getElementById("manageStudentSelect");
+    var prevVal = manageStudentId;
+    sel.innerHTML = state.students.map(function(s){
+      return '<option value="' + s.id + '">' + s.displayRoll + ' — ' + s.name + '</option>';
+    }).join("");
+    if(state.students.length){
+      if(!prevVal || !findStudentById(prevVal)) manageStudentId = state.students[0].id;
+      sel.value = manageStudentId;
+    } else {
+      manageStudentId = null;
+    }
+  }
+
+  function renderManageStudent(){
+    var area = document.getElementById("manageStudentArea");
+    if(!state.students.length){
+      area.innerHTML = '<div class="no-students">No students have registered yet. Ask them to register from the Student login screen.</div>';
+      return;
+    }
+    var student = findStudentById(manageStudentId);
+    if(!student){ area.innerHTML = ""; return; }
+    area.innerHTML =
+      '<div class="overall" style="padding-top:0;">' +
+        '<div class="overall-stamp" id="manageOverallStamp"><div class="n" id="manageOverallPct">0%</div><div class="l type">OVERALL</div></div>' +
+        '<div class="overall-info"><h3 class="type">' + student.name + ' — ' + student.displayRoll + '</h3>' +
+          '<p><b id="manageOverallHeld">0</b> classes held &nbsp;·&nbsp; <b id="manageOverallAttended">0</b> attended</p>' +
+          '<p id="manageOverallLeaveNote">—</p></div>' +
+      '</div>' +
+      DEFAULT_SUBJECTS.map(function(s){ return buildSubjectRowHtml(student, s.id, false); }).join("");
+    buildOverallHtml(student, {stamp:"manageOverallStamp", pct:"manageOverallPct", held:"manageOverallHeld", attended:"manageOverallAttended", note:"manageOverallLeaveNote"});
+  }
+
+  document.getElementById("manageStudentSelect").addEventListener("change", function(e){
+    manageStudentId = e.target.value;
+    renderManageStudent();
+  });
+
+  document.getElementById("removeStudentBtn").addEventListener("click", function(){
+    if(!manageStudentId) return;
+    var student = findStudentById(manageStudentId);
+    if(!student) return;
+    if(!confirm("Remove " + student.name + " (" + student.displayRoll + ")? This deletes all their attendance data permanently.")) return;
+    state.students = state.students.filter(function(s){ return s.id !== manageStudentId; });
+    saveData(state);
+    manageStudentId = null;
+    refreshManageStudentSelect();
+    renderManageStudent();
+    renderLiveAttendance();
+  });
+
+  /* ---------- teacher view: live roll call ---------- */
+  function populateLiveSubjectSelect(){
+    var sel = document.getElementById("liveSubjectSelect");
+    if(sel.options.length) return;
+    sel.innerHTML = DEFAULT_SUBJECTS.map(function(s){ return '<option value="' + s.id + '">' + s.code + ' — ' + s.name + '</option>'; }).join("");
+  }
+
+  function renderLiveAttendance(){
+    var area = document.getElementById("liveAttendanceArea");
+    if(!state.students.length){
+      area.innerHTML = '<div class="no-students">No students have registered yet. Ask them to register from the Student login screen, then come back here to take roll call.</div>';
+      return;
+    }
+    var subjId = document.getElementById("liveSubjectSelect").value;
+    var date = document.getElementById("liveDateInput").value || todayStr();
+
+    var rows = state.students.map(function(student){
+      var subjData = student.subjects[subjId];
+      var entry = subjData.log.find(function(e){ return e.date === date; });
+      var status = entry ? entry.status : "unmarked";
+      var label = status === "present" ? "Present" : status === "absent" ? "Absent" : status === "noclass" ? "No Class" : "Unmarked";
+      return '<tr data-student="' + student.id + '">' +
+        '<td><input type="checkbox" class="roster-check"></td>' +
+        '<td>' + student.displayRoll + '</td>' +
+        '<td>' + student.name + '</td>' +
+        '<td><span class="roster-status ' + status + '">' + label + '</span></td>' +
+        '<td><div class="roster-actions">' +
+          '<button class="mini-btn small present" data-live-mark="present">✓</button>' +
+          '<button class="mini-btn small absent" data-live-mark="absent">✗</button>' +
+          '<button class="mini-btn small noclass" data-live-mark="noclass">—</button>' +
+        '</div></td>' +
+      '</tr>';
+    }).join("");
+
+    area.innerHTML =
+      '<div class="bulk-bar">' +
+        '<label><input type="checkbox" id="selectAllCheck"> Select all</label>' +
+        '<button class="mini-btn small present" data-bulk="present">Mark Selected Present</button>' +
+        '<button class="mini-btn small absent" data-bulk="absent">Mark Selected Absent</button>' +
+        '<button class="mini-btn small noclass" data-bulk="noclass">Mark Selected No Class</button>' +
+        '<button class="mini-btn small present" data-bulk-all="present">Mark ALL Present</button>' +
+      '</div>' +
+      '<div class="roster-wrap"><table class="roster-table"><thead><tr><th></th><th>Roll No.</th><th>Name</th><th>Status (' + fmtDate(date) + ')</th><th>Quick Mark</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  document.getElementById("liveSubjectSelect").addEventListener("change", renderLiveAttendance);
+  document.getElementById("liveDateInput").addEventListener("change", renderLiveAttendance);
+
+  document.getElementById("liveAttendanceArea").addEventListener("change", function(e){
+    if(e.target.id === "selectAllCheck"){
+      var all = document.querySelectorAll("#liveAttendanceArea .roster-check");
+      all.forEach(function(cb){ cb.checked = e.target.checked; });
+    }
+  });
+
+  document.getElementById("liveAttendanceArea").addEventListener("click", function(e){
+    var subjId = document.getElementById("liveSubjectSelect").value;
+    var date = document.getElementById("liveDateInput").value || todayStr();
+
+    if(e.target.matches("[data-live-mark]")){
+      var tr = e.target.closest("tr");
+      var student = findStudentById(tr.getAttribute("data-student"));
+      addOrReplaceEntry(student.subjects[subjId], date, e.target.getAttribute("data-live-mark"));
+      saveData(state);
+      renderLiveAttendance();
+      if(manageStudentId === student.id) renderManageStudent();
+      return;
+    }
+
+    if(e.target.matches("[data-bulk]")){
+      var status = e.target.getAttribute("data-bulk");
+      document.querySelectorAll("#liveAttendanceArea tbody tr").forEach(function(tr){
+        var cb = tr.querySelector(".roster-check");
+        if(cb && cb.checked){
+          var student = findStudentById(tr.getAttribute("data-student"));
+          addOrReplaceEntry(student.subjects[subjId], date, status);
+        }
+      });
+      saveData(state);
+      renderLiveAttendance();
+      renderManageStudent();
+      return;
+    }
+
+    if(e.target.matches("[data-bulk-all]")){
+      state.students.forEach(function(student){
+        addOrReplaceEntry(student.subjects[subjId], date, "present");
+      });
+      saveData(state);
+      renderLiveAttendance();
+      renderManageStudent();
+      return;
+    }
+  });
+
+  /* ---------- view switching ---------- */
+  function renderCurrentView(){
+    if(currentRole === "teacher"){
+      refreshManageStudentSelect();
+      renderManageStudent();
+      renderLiveAttendance();
+    } else {
+      renderStudentView();
+    }
+  }
+
+  /* ---------- threshold ---------- */
+  document.getElementById("thresholdInput").addEventListener("change", function(e){
+    if(currentRole !== "teacher"){ e.target.value = state.threshold; return; }
+    var v = parseInt(e.target.value, 10);
+    if(isNaN(v) || v < 1) v = 75;
+    if(v > 100) v = 100;
+    state.threshold = v;
+    saveData(state);
+    renderCurrentView();
+  });
+
+  document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
+
+  /* ---------- login: tabs ---------- */
+  var tabs = document.getElementById("loginTabs");
+  tabs.addEventListener("click", function(e){
+    var opt = e.target.closest(".tab-opt");
+    if(!opt) return;
+    var which = opt.getAttribute("data-tab");
+    document.querySelectorAll(".tab-opt").forEach(function(t){ t.classList.toggle("active", t === opt); });
+    document.getElementById("studentLoginPanel").classList.toggle("active", which === "student");
+    document.getElementById("teacherLoginPanel").classList.toggle("active", which === "teacher");
+    document.getElementById("registerPanel").classList.remove("active");
+  });
+
+  document.getElementById("showRegisterBtn").addEventListener("click", function(){
+    document.getElementById("studentLoginPanel").classList.remove("active");
+    document.getElementById("registerPanel").classList.add("active");
+  });
+  document.getElementById("backToLoginBtn").addEventListener("click", function(){
+    document.getElementById("registerPanel").classList.remove("active");
+    document.getElementById("studentLoginPanel").classList.add("active");
+  });
+
+  /* ---------- registration ---------- */
+  document.getElementById("registerForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = document.getElementById("regName").value.trim();
+    var roll = document.getElementById("regRoll").value.trim();
+    var pass = document.getElementById("regPass").value;
+    var pass2 = document.getElementById("regPass2").value;
+    var errEl = document.getElementById("registerError");
+    var okEl = document.getElementById("registerSuccess");
+    errEl.style.display = "none"; okEl.style.display = "none";
+
+    if(!name || !roll || !pass){ errEl.textContent = "✗ Please fill in every field."; errEl.style.display = "block"; return; }
+    if(pass.length < 4){ errEl.textContent = "✗ Password must be at least 4 characters."; errEl.style.display = "block"; return; }
+    if(pass !== pass2){ errEl.textContent = "✗ Passwords do not match."; errEl.style.display = "block"; return; }
+    if(findStudentByRoll(roll)){ errEl.textContent = "✗ This roll number is already registered."; errEl.style.display = "block"; return; }
+
+    state.students.push({
+      id: uid("stu_"),
+      rollNo: roll.toLowerCase(),
+      displayRoll: roll.toUpperCase(),
+      name: name,
+      password: pass,
+      subjects: blankSubjects()
+    });
+    saveData(state);
+
+    okEl.textContent = "✓ Registered! You can now sign in below.";
+    okEl.style.display = "block";
+    document.getElementById("registerForm").reset();
+    setTimeout(function(){
+      document.getElementById("registerPanel").classList.remove("active");
+      document.getElementById("studentLoginPanel").classList.add("active");
+      document.getElementById("stuRoll").value = roll.toUpperCase();
+    }, 900);
+  });
+
+  /* ---------- student login ---------- */
+  document.getElementById("studentLoginForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var roll = document.getElementById("stuRoll").value.trim();
+    var pass = document.getElementById("stuPass").value;
+    var errEl = document.getElementById("studentLoginError");
+    var student = findStudentByRoll(roll);
+    if(student && student.password === pass){
+      errEl.style.display = "none";
+      localStorage.setItem(SESSION_KEY, JSON.stringify({role:"student", studentId: student.id}));
+      enterApp("student", student.id);
+    } else {
+      errEl.style.display = "block";
+      shakeSheet("#loginScreen .sheet");
+    }
+  });
+
+  /* ---------- teacher login ---------- */
+  document.getElementById("teacherLoginForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var id = document.getElementById("teachId").value.trim().toLowerCase();
+    var pass = document.getElementById("teachPass").value;
+    var errEl = document.getElementById("teacherLoginError");
+    if(id === TEACHER_ID && pass === TEACHER_PASS){
+      errEl.style.display = "none";
+      localStorage.setItem(SESSION_KEY, JSON.stringify({role:"teacher"}));
+      enterApp("teacher", null);
+    } else {
+      errEl.style.display = "block";
+      shakeSheet("#loginScreen .sheet");
+    }
+  });
+
+  function shakeSheet(sel){
+    var sheet = document.querySelector(sel);
+    sheet.classList.remove("shake"); void sheet.offsetWidth; sheet.classList.add("shake");
+  }
+
+  /* ---------- enter / exit app ---------- */
+  function enterApp(role, studentId){
+    currentRole = role;
+    currentStudentId = studentId;
+    document.body.classList.toggle("role-student", role === "student");
+
+    var badge = document.getElementById("roleBadge");
+    badge.classList.toggle("teacher", role === "teacher");
+    document.getElementById("thresholdInput").disabled = (role !== "teacher");
+    document.getElementById("studentView").style.display = (role === "student") ? "block" : "none";
+    document.getElementById("teacherView").style.display = (role === "teacher") ? "block" : "none";
+    document.getElementById("thresholdInput").value = state.threshold;
+
+    var headerSub = document.getElementById("headerSub");
+    if(role === "teacher"){
+      badge.textContent = "TEACHER · EDIT MODE";
+      headerSub.textContent = "Teacher Dashboard · Yenepoya Institute · B.C.A.";
+    } else {
+      var student = findStudentById(studentId);
+      badge.textContent = "STUDENT VIEW · READ ONLY";
+      headerSub.textContent = student.name + " · " + student.displayRoll + " · B.C.A.";
+    }
+
+    document.getElementById("liveDateInput").value = todayStr();
+    populateLiveSubjectSelect();
+
+    document.getElementById("loginScreen").style.display = "none";
+    document.getElementById("appScreen").style.display = "block";
+
+    renderCurrentView();
+  }
+
+  document.getElementById("logoutBtn").addEventListener("click", function(){
+    localStorage.removeItem(SESSION_KEY);
+    document.body.classList.remove("role-student");
+    document.getElementById("appScreen").style.display = "none";
+    document.getElementById("loginScreen").style.display = "block";
+    document.getElementById("stuRoll").value = "";
+    document.getElementById("stuPass").value = "";
+    document.getElementById("teachId").value = "";
+    document.getElementById("teachPass").value = "";
+    document.getElementById("registerPanel").classList.remove("active");
+    document.getElementById("studentLoginPanel").classList.add("active");
+    document.querySelectorAll(".tab-opt").forEach(function(t){ t.classList.toggle("active", t.getAttribute("data-tab") === "student"); });
+  });
+
+  /* ---------- boot ---------- */
+  var savedSession = null;
+  try{ savedSession = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }catch(e){}
+  if(savedSession && savedSession.role === "teacher"){
+    enterApp("teacher", null);
+  } else if(savedSession && savedSession.role === "student" && findStudentById(savedSession.studentId)){
+    enterApp("student", savedSession.studentId);
+  }
+})();
+</script>
+</body>
+</html>
