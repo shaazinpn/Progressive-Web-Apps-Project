@@ -1,3 +1,3 @@
 # Progressive-Web-Apps-Project
 Teacher and students attendance Edit/Analyse web  app using Claude and VScode 
-Progressive_Web_Apps_Project_[report].pdf
+**[Project Report (PDF)](./Progressive_Web_Apps_Project_%5Breport%5D.pdf)**
